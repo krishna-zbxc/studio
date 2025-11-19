@@ -167,10 +167,6 @@ export default function Home() {
     }
   };
   
-  if (!isClient) {
-    return null;
-  }
-
   const allTags = useMemo(() => {
     const tags = new Set<string>();
     notes.forEach(note => {
@@ -187,6 +183,9 @@ export default function Home() {
     }
   };
 
+  if (!isClient) {
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors duration-300">
