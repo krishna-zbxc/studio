@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { Plus, Pencil, Trash2, Search, Sun, Moon, X as ClearIcon } from "lucide-react";
+import { useTheme } from "next-themes";
 import { format } from 'date-fns';
 import { Button } from "@/components/ui/button";
 import {
@@ -36,7 +37,6 @@ import type { Note } from "@/lib/types";
 import ReactMarkdown from 'react-markdown';
 
 type NoteFormData = Omit<Note, "id" | "createdAt" | "updatedAt">;
-type Theme = "light" | "dark";
 
 export default function Home() {
   const [notes, setNotes] = useState<Note[]>([]);
@@ -46,21 +46,12 @@ export default function Home() {
   const [isClient, setIsClient] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTag, setActiveTag] = useState<string | null>(null);
-  const [theme, setTheme] = useState<Theme>('light');
+  const { setTheme, theme } = useTheme();
 
   useEffect(() => {
     setIsClient(true);
   }, []);
 
-  useEffect(() => {
-    if (isClient) {
-      const storedTheme = localStorage.getItem("theme") as Theme | null;
-      if (storedTheme) {
-        setTheme(storedTheme);
-      }
-    }
-  }, [isClient]);
-  
   useEffect(() => {
     if(isClient) {
       try {
@@ -97,19 +88,8 @@ export default function Home() {
     }
   }, [notes, isClient]);
 
-  useEffect(() => {
-    if (isClient) {
-      if (theme === 'dark') {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
-      localStorage.setItem("theme", theme);
-    }
-  }, [theme, isClient]);
-
   const toggleTheme = () => {
-    setTheme(prevTheme => prevTheme === 'light' ? 'dark' : 'light');
+    setTheme(theme === 'light' ? 'dark' : 'light');
   };
 
   const filteredNotes = useMemo(() => {
