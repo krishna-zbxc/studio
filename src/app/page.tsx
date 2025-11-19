@@ -161,7 +161,7 @@ export default function Home() {
       );
     } else {
       const newNote: Note = {
-        id: crypto.randomUUID(),
+        id: Date.now().toString(),
         ...data,
         createdAt: new Date(),
         updatedAt: new Date(),
