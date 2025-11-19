@@ -36,7 +36,7 @@ import type { Note } from "@/lib/types";
 import ReactMarkdown from 'react-markdown';
 
 type NoteFormData = Omit<Note, "id" | "createdAt" | "updatedAt">;
-type Theme = "light" | "dark" | "system";
+type Theme = "light" | "dark";
 
 export default function Home() {
   const [notes, setNotes] = useState<Note[]>([]);
@@ -50,41 +50,46 @@ export default function Home() {
 
   useEffect(() => {
     setIsClient(true);
-    // Theme
-    const storedTheme = localStorage.getItem("theme") as Theme | null;
-    if (storedTheme) {
-      setTheme(storedTheme);
-    } else {
-      setTheme('light');
-    }
-
-    // Notes
-    try {
-      const storedNotes = localStorage.getItem("notes");
-      if (storedNotes) {
-        setNotes(JSON.parse(storedNotes, (key, value) => {
-          if (key === 'createdAt' || key === 'updatedAt') {
-            return new Date(value);
-          }
-          return value;
-        }));
-      } else {
-        setNotes([
-          {
-            id: '1',
-            title: 'Welcome to Green Notes!',
-            content: 'This is a simple and intuitive note-taking app for quickly jotting down thoughts. You can create new notes, edit existing ones, and delete them. Your notes are saved in your browser, so they will be here when you come back!\n\n**Markdown is supported!**\n\n- Create lists\n- **Bold** text\n- *Italicize* text',
-            createdAt: new Date(),
-            updatedAt: new Date(),
-            tags: ['welcome', 'guide']
-          },
-        ]);
-      }
-    } catch (error) {
-      console.error("Failed to load notes from localStorage", error);
-      setNotes([]);
-    }
   }, []);
+
+  useEffect(() => {
+    if (isClient) {
+      const storedTheme = localStorage.getItem("theme") as Theme | null;
+      if (storedTheme) {
+        setTheme(storedTheme);
+      }
+    }
+  }, [isClient]);
+  
+  useEffect(() => {
+    if(isClient) {
+      try {
+        const storedNotes = localStorage.getItem("notes");
+        if (storedNotes) {
+          setNotes(JSON.parse(storedNotes, (key, value) => {
+            if (key === 'createdAt' || key === 'updatedAt') {
+              return new Date(value);
+            }
+            return value;
+          }));
+        } else {
+          setNotes([
+            {
+              id: '1',
+              title: 'Welcome to Green Notes!',
+              content: 'This is a simple and intuitive note-taking app for quickly jotting down thoughts. You can create new notes, edit existing ones, and delete them. Your notes are saved in your browser, so they will be here when you come back!\n\n**Markdown is supported!**\n\n- Create lists\n- **Bold** text\n- *Italicize* text',
+              createdAt: new Date(),
+              updatedAt: new Date(),
+              tags: ['welcome', 'guide']
+            },
+          ]);
+        }
+      } catch (error) {
+        console.error("Failed to load notes from localStorage", error);
+        setNotes([]);
+      }
+    }
+  }, [isClient]);
 
   useEffect(() => {
     if (isClient) {
@@ -108,7 +113,7 @@ export default function Home() {
   };
 
   const filteredNotes = useMemo(() => {
-    let tempNotes = [...notes];
+    let tempNotes = notes;
 
     if (activeTag) {
       tempNotes = tempNotes.filter(note => note.tags?.includes(activeTag));
@@ -126,7 +131,7 @@ export default function Home() {
   }, [notes, searchQuery, activeTag]);
 
   const sortedNotes = useMemo(() => {
-    return filteredNotes.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+    return [...filteredNotes].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
   }, [filteredNotes]);
   
   const allTags = useMemo(() => {
