@@ -31,36 +31,53 @@ import {
 } from "@/components/ui/alert-dialog";
 import { NoteForm } from "@/components/NoteForm";
 import type { Note } from "@/lib/types";
-import { Skeleton } from "@/components/ui/skeleton";
 
 type NoteFormData = Omit<Note, "id" | "createdAt" | "updatedAt">;
 
 export default function Home() {
-  const [isClient, setIsClient] = useState(false);
   const [notes, setNotes] = useState<Note[]>([]);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [editingNote, setEditingNote] = useState<Note | null>(null);
   const [noteToDelete, setNoteToDelete] = useState<Note | null>(null);
+  const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
     setIsClient(true);
-    setNotes([
-      {
-        id: '1',
-        title: 'Welcome to Green Notes!',
-        content: 'This is a simple and intuitive note-taking app for quickly jotting down thoughts. You can create new notes, edit existing ones, and delete them. Enjoy the calm and focused environment!',
-        createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000), // Yesterday
-        updatedAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
-      },
-      {
-        id: '2',
-        title: 'My Shopping List',
-        content: '- Almond milk\n- Avocados\n- Whole wheat bread\n- Green tea',
-        createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
-        updatedAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
-      },
-    ]);
+    try {
+      const storedNotes = localStorage.getItem("notes");
+      if (storedNotes) {
+        setNotes(JSON.parse(storedNotes, (key, value) => {
+          if (key === 'createdAt' || key === 'updatedAt') {
+            return new Date(value);
+          }
+          return value;
+        }));
+      } else {
+        // No notes in storage, maybe set some initial welcome notes.
+        setNotes([
+          {
+            id: '1',
+            title: 'Welcome to Green Notes!',
+            content: 'This is a simple and intuitive note-taking app for quickly jotting down thoughts. You can create new notes, edit existing ones, and delete them. Your notes are saved in your browser, so they will be here when you come back!',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          },
+        ]);
+      }
+    } catch (error) {
+      console.error("Failed to load notes from localStorage", error);
+      // In case of error, start with an empty list
+      setNotes([]);
+    }
   }, []);
+
+  useEffect(() => {
+    // This effect runs only on the client, after the component has mounted.
+    // So it's safe to access localStorage here.
+    if (isClient) {
+      localStorage.setItem("notes", JSON.stringify(notes));
+    }
+  }, [notes, isClient]);
 
   const sortedNotes = useMemo(() => {
     return [...notes].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
@@ -107,39 +124,11 @@ export default function Home() {
       setNoteToDelete(null);
     }
   };
-
+  
   if (!isClient) {
-    return (
-      <div className="min-h-screen bg-background text-foreground">
-        <header className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur-sm">
-          <div className="container mx-auto flex h-20 items-center justify-between p-4">
-            <Skeleton className="h-8 w-40" />
-            <Skeleton className="h-10 w-28" />
-          </div>
-        </header>
-        <main className="container mx-auto p-4 md:p-6">
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {[...Array(6)].map((_, i) => (
-              <Card key={i} className="flex flex-col">
-                <CardHeader>
-                  <Skeleton className="h-6 w-3/4" />
-                   <Skeleton className="h-4 w-1/2" />
-                </CardHeader>
-                <CardContent className="flex-grow">
-                  <Skeleton className="h-4 w-full mb-2" />
-                  <Skeleton className="h-4 w-5/6" />
-                </CardContent>
-                <CardFooter className="justify-end gap-2">
-                  <Skeleton className="h-10 w-20" />
-                  <Skeleton className="h-10 w-20" />
-                </CardFooter>
-              </Card>
-            ))}
-          </div>
-        </main>
-      </div>
-    );
+    return null; // Render nothing on the server
   }
+
 
   return (
     <div className="min-h-screen bg-background text-foreground">
