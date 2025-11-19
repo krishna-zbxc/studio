@@ -93,13 +93,15 @@ export default function Home() {
   }, [notes, isClient]);
 
   useEffect(() => {
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
+    if (isClient) {
+      if (theme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+      localStorage.setItem("theme", theme);
     }
-    localStorage.setItem("theme", theme);
-  }, [theme]);
+  }, [theme, isClient]);
 
   const toggleTheme = () => {
     setTheme(prevTheme => prevTheme === 'light' ? 'dark' : 'light');
@@ -126,6 +128,14 @@ export default function Home() {
   const sortedNotes = useMemo(() => {
     return filteredNotes.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
   }, [filteredNotes]);
+  
+  const allTags = useMemo(() => {
+    const tags = new Set<string>();
+    notes.forEach(note => {
+      note.tags?.forEach(tag => tags.add(tag));
+    });
+    return Array.from(tags).sort();
+  }, [notes]);
 
   const handleOpenSheet = (note: Note | null) => {
     setEditingNote(note);
@@ -166,14 +176,6 @@ export default function Home() {
       setNoteToDelete(null);
     }
   };
-  
-  const allTags = useMemo(() => {
-    const tags = new Set<string>();
-    notes.forEach(note => {
-      note.tags?.forEach(tag => tags.add(tag));
-    });
-    return Array.from(tags).sort();
-  }, [notes]);
 
   const handleTagClick = (tag: string) => {
     if (activeTag === tag) {
