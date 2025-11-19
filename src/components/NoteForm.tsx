@@ -27,30 +27,43 @@ const noteFormSchema = z.object({
   content: z.string().min(1, {
     message: "Content must not be empty.",
   }),
+  tags: z.string().optional(),
 });
 
-type NoteFormData = z.infer<typeof noteFormSchema>;
+type FormValues = z.infer<typeof noteFormSchema>;
 
 interface NoteFormProps {
   note?: Note | null;
-  onSubmit: (data: NoteFormData) => void;
+  onSubmit: (data: Omit<Note, 'id' | 'createdAt' | 'updatedAt'>) => void;
   onCancel: () => void;
 }
 
 export function NoteForm({ note, onSubmit, onCancel }: NoteFormProps) {
-  const form = useForm<NoteFormData>({
+  const form = useForm<FormValues>({
     resolver: zodResolver(noteFormSchema),
     defaultValues: {
       title: note?.title || "",
       content: note?.content || "",
+      tags: note?.tags?.join(", ") || "",
     },
   });
   
   const isSubmitting = form.formState.isSubmitting;
 
+  const handleSubmit = (data: FormValues) => {
+    const tagsArray = data.tags
+      ? data.tags.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0)
+      : [];
+    onSubmit({
+      title: data.title,
+      content: data.content,
+      tags: tagsArray,
+    });
+  };
+
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
         <FormField
           control={form.control}
           name="title"
@@ -72,11 +85,27 @@ export function NoteForm({ note, onSubmit, onCancel }: NoteFormProps) {
               <FormLabel>Content</FormLabel>
               <FormControl>
                 <Textarea
-                  placeholder="Jot down your thoughts here..."
+                  placeholder="Jot down your thoughts here... Markdown is supported!"
                   className="min-h-[200px]"
                   {...field}
                 />
               </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="tags"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Tags</FormLabel>
+              <FormControl>
+                <Input placeholder="work, personal, ideas" {...field} />
+              </FormControl>
+              <FormDescription>
+                Enter comma-separated tags.
+              </FormDescription>
               <FormMessage />
             </FormItem>
           )}

@@ -4,4 +4,5 @@ export type Note = {
   content: string;
   createdAt: Date;
   updatedAt: Date;
+  tags?: string[];
 };
